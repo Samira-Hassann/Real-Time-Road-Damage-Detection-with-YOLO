@@ -22,17 +22,15 @@ st.set_page_config(
 
 
 # =========================================================
-# THEME COLORS
+# COLORS
 # =========================================================
 
 NAVY = "#101C2C"
 NAVY_LIGHT = "#1C3045"
-NAVY_CARD = "#223A50"
 ORANGE = "#FF8A32"
 CYAN = "#36C5D9"
 WHITE = "#F1F5F9"
 MUTED = "#A9B8C9"
-BORDER = "rgba(169,184,201,0.16)"
 
 CLASS_COLORS = {
     "alligator": "#F97316",
@@ -56,7 +54,6 @@ st.markdown("""
 :root {
     --navy: #101C2C;
     --navy-light: #1C3045;
-    --navy-card: #223A50;
     --orange: #FF8A32;
     --cyan: #36C5D9;
     --white: #F1F5F9;
@@ -89,10 +86,10 @@ header[data-testid="stHeader"] {
     padding-bottom: 3rem;
 }
 
-/* Sidebar */
+/* SIDEBAR */
 
 section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #172A3E 0%, #101C2C 100%);
+    background: linear-gradient(180deg, #1C3045 0%, #101C2C 100%);
     border-right: 1px solid rgba(169,184,201,0.12);
 }
 
@@ -100,24 +97,24 @@ section[data-testid="stSidebar"] * {
     color: #F1F5F9;
 }
 
-section[data-testid="stSidebar"] .stSlider [data-baseweb="slider"] {
-    margin-top: 8px;
-}
-
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     color: #A9B8C9;
 }
 
-/* Hero */
+section[data-testid="stSidebar"] hr {
+    border-color: rgba(169,184,201,0.15);
+}
+
+/* HERO */
 
 .hero {
     position: relative;
     overflow: hidden;
-    padding: 36px 40px;
+    padding: 38px 40px;
     border-radius: 25px;
     border: 1px solid rgba(54,197,217,0.20);
     background:
-        linear-gradient(115deg, rgba(28,48,69,0.98), rgba(16,28,44,0.97));
+        linear-gradient(115deg, #1C3045 0%, #15283D 55%, #172A3E 100%);
     box-shadow: 0 15px 45px rgba(0,0,0,0.16);
     margin-bottom: 28px;
 }
@@ -130,7 +127,7 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     border-radius: 50%;
     right: -100px;
     top: -190px;
-    background: rgba(255,138,50,0.15);
+    background: rgba(255,138,50,0.16);
     filter: blur(30px);
 }
 
@@ -158,7 +155,7 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     background: rgba(255,138,50,0.12);
     color: #FFB16F;
     border: 1px solid rgba(255,138,50,0.30);
-    padding: 7px 13px;
+    padding: 8px 14px;
     border-radius: 30px;
     font-size: 11px;
     font-weight: 800;
@@ -166,16 +163,16 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
 }
 
 .hero-title {
-    font-size: clamp(32px, 4vw, 48px);
+    font-size: clamp(34px, 4vw, 49px);
     font-weight: 800;
     letter-spacing: -1.8px;
-    line-height: 1.15;
+    line-height: 1.2;
     color: #F1F5F9;
-    margin: 19px 0 10px 0;
+    margin: 19px 0 10px;
 }
 
 .hero-title span {
-    background: linear-gradient(90deg, #FF8A32, #FFC078);
+    background: linear-gradient(90deg, #FF8A32, #FFD09C);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
@@ -184,38 +181,38 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     color: #B8C7D7;
     font-size: 14px;
     line-height: 1.9;
-    max-width: 650px;
+    max-width: 680px;
 }
 
 .hero-bottom {
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
-    margin-top: 22px;
+    margin-top: 23px;
 }
 
 .hero-chip {
     background: rgba(54,197,217,0.09);
     border: 1px solid rgba(54,197,217,0.20);
     color: #8DE5EF;
-    padding: 7px 12px;
+    padding: 8px 13px;
     border-radius: 9px;
     font-size: 11px;
     font-weight: 700;
 }
 
-/* Section titles */
+/* SECTION HEADINGS */
 
 .section-heading {
     display: flex;
     align-items: center;
     gap: 11px;
-    margin: 30px 0 17px 0;
+    margin: 30px 0 17px;
 }
 
 .section-icon {
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -223,6 +220,7 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     background: rgba(255,138,50,0.13);
     border: 1px solid rgba(255,138,50,0.22);
     font-size: 17px;
+    flex-shrink: 0;
 }
 
 .section-title {
@@ -237,7 +235,7 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     margin-top: 3px;
 }
 
-/* Metric cards */
+/* METRICS */
 
 .metric-card {
     position: relative;
@@ -245,8 +243,8 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     background: linear-gradient(145deg, #223A50, #1A3045);
     border: 1px solid rgba(169,184,201,0.13);
     border-radius: 17px;
-    padding: 19px 20px;
-    min-height: 115px;
+    padding: 20px;
+    min-height: 120px;
 }
 
 .metric-card::after {
@@ -291,30 +289,23 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     color: #58D8E7;
 }
 
-/* Image containers */
+/* IMAGE PANELS */
 
 .image-panel {
     background: linear-gradient(145deg, #1C3045, #172A3E);
     border: 1px solid rgba(169,184,201,0.14);
-    border-radius: 18px;
-    padding: 15px;
-    height: 100%;
+    border-radius: 15px;
+    padding: 13px 15px;
+    margin-bottom: 10px;
 }
 
 .image-panel-title {
     color: #F1F5F9;
     font-weight: 800;
     font-size: 13px;
-    margin-bottom: 12px;
 }
 
-.image-panel-caption {
-    color: #91A5B9;
-    font-size: 10px;
-    margin-top: 9px;
-}
-
-/* Detection cards */
+/* DETECTION CARDS */
 
 .detection-card {
     background: linear-gradient(145deg, #223A50, #1A3045);
@@ -330,19 +321,13 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     font-weight: 800;
 }
 
-.detection-confidence {
-    color: #58D8E7;
-    font-size: 12px;
-    font-weight: 800;
-}
-
 .detection-meta {
     color: #91A5B9;
     font-size: 10px;
     margin-top: 7px;
 }
 
-/* Upload area */
+/* UPLOADER */
 
 [data-testid="stFileUploader"] {
     background: rgba(28,48,69,0.65);
@@ -368,7 +353,7 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     font-weight: 800 !important;
 }
 
-/* Buttons */
+/* BUTTONS */
 
 .stButton > button {
     background: linear-gradient(100deg, #FF8A32, #FFB15C);
@@ -385,7 +370,7 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     transform: translateY(-2px);
 }
 
-/* Tabs */
+/* TABS */
 
 .stTabs [data-baseweb="tab-list"] {
     gap: 8px;
@@ -404,7 +389,7 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     border-bottom: 2px solid #FF8A32 !important;
 }
 
-/* Dataframe */
+/* DATAFRAME */
 
 [data-testid="stDataFrame"] {
     border: 1px solid rgba(169,184,201,0.15);
@@ -412,33 +397,97 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     overflow: hidden;
 }
 
-/* Alerts */
-
-.stAlert {
-    border-radius: 12px;
-}
-
-/* Footer */
-
-.footer {
-    text-align: center;
-    margin-top: 45px;
-    padding: 22px;
-    border-top: 1px solid rgba(169,184,201,0.13);
-    color: #8197AA;
-    font-size: 11px;
-}
-
-.footer strong {
-    color: #FF9B50;
-}
-
-/* Expander */
+/* EXPANDER */
 
 [data-testid="stExpander"] {
     background: rgba(28,48,69,0.60);
     border: 1px solid rgba(169,184,201,0.13);
     border-radius: 13px;
+}
+
+[data-testid="stExpander"] summary {
+    color: #F1F5F9;
+}
+
+/* EMPTY STATE */
+
+.empty-state {
+    text-align: center;
+    padding: 38px 20px;
+    background: linear-gradient(145deg, #1C3045, #172A3E);
+    border: 1px dashed rgba(54,197,217,0.35);
+    border-radius: 17px;
+    margin-top: 10px;
+}
+
+.empty-icon {
+    font-size: 43px;
+}
+
+.empty-title {
+    color: #F1F5F9;
+    font-size: 18px;
+    font-weight: 800;
+    margin-top: 12px;
+}
+
+.empty-description {
+    color: #91A5B9;
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+/* FOOTER */
+
+.footer {
+    text-align: center;
+    margin-top: 45px;
+    padding: 25px 15px;
+    border-top: 1px solid rgba(169,184,201,0.13);
+    color: #8197AA;
+    font-size: 11px;
+    line-height: 2;
+}
+
+.footer-brand {
+    font-size: 18px;
+    font-weight: 800;
+    color: #F1F5F9;
+    margin-bottom: 5px;
+}
+
+.footer-brand span {
+    color: #FF9B50;
+}
+
+.footer-subtitle {
+    color: #637C91;
+    font-size: 10px;
+}
+
+/* SLIDERS */
+
+.stSlider [data-baseweb="slider"] div[role="slider"] {
+    background-color: #FF8A32;
+    border-color: #FF8A32;
+}
+
+.stSlider [data-testid="stTickBar"] {
+    background-color: rgba(54,197,217,0.2);
+}
+
+/* SELECTBOX */
+
+.stSelectbox > div > div {
+    background-color: #223A50;
+    border-color: rgba(169,184,201,0.2);
+    color: #F1F5F9;
+}
+
+/* ALERTS */
+
+.stAlert {
+    border-radius: 12px;
 }
 
 </style>
@@ -454,6 +503,7 @@ WEIGHTS_PATH = "best.pt"
 
 
 def download_weights_from_drive(file_id, output_path):
+
     if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
         return output_path
 
@@ -480,7 +530,12 @@ def download_weights_from_drive(file_id, output_path):
 
 @st.cache_resource
 def load_model(file_id, weights_path):
-    resolved_path = download_weights_from_drive(file_id, weights_path)
+
+    resolved_path = download_weights_from_drive(
+        file_id,
+        weights_path
+    )
+
     return YOLO(resolved_path)
 
 
@@ -493,14 +548,20 @@ with st.sidebar:
     st.markdown("""
     <div style="padding: 12px 0 24px 0;">
         <div style="display:flex; align-items:center; gap:12px;">
+
             <div style="
-                width:45px;height:45px;border-radius:13px;
+                width:45px;
+                height:45px;
+                border-radius:13px;
                 background:linear-gradient(135deg,#FF8A32,#FFC078);
-                display:flex;align-items:center;justify-content:center;
+                display:flex;
+                align-items:center;
+                justify-content:center;
                 font-size:23px;
                 box-shadow:0 5px 20px rgba(255,138,50,0.20);">
                 🛣️
             </div>
+
             <div>
                 <div style="font-size:20px;font-weight:800;color:#F1F5F9;">
                     RoadCare <span style="color:#FF9B50;">AI</span>
@@ -509,6 +570,7 @@ with st.sidebar:
                     ROAD INTELLIGENCE
                 </div>
             </div>
+
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -524,7 +586,6 @@ with st.sidebar:
         max_value=0.95,
         value=0.25,
         step=0.05,
-        help="Minimum confidence score required for a detection.",
     )
 
     iou = st.slider(
@@ -533,14 +594,12 @@ with st.sidebar:
         max_value=0.90,
         value=0.45,
         step=0.05,
-        help="Intersection over Union threshold for NMS.",
     )
 
     imgsz = st.selectbox(
         "Image Size",
         options=[416, 512, 640],
         index=2,
-        help="Input image resolution used by YOLO.",
     )
 
     st.markdown("---")
@@ -553,21 +612,28 @@ with st.sidebar:
         border:1px solid rgba(54,197,217,0.18);
         border-radius:13px;
         padding:14px;">
-        <div style="font-size:11px;color:#8DE5EF;font-weight:800;">
+
+        <div style="font-size:12px;color:#8DE5EF;font-weight:800;">
             YOLOv26s
         </div>
-        <div style="font-size:10px;color:#A9B8C9;margin-top:7px;line-height:1.8;">
+
+        <div style="
+            font-size:10px;
+            color:#A9B8C9;
+            margin-top:7px;
+            line-height:1.9;">
             Custom-trained road damage detection model.
             <br>7 road damage categories.
             <br>Image-based inference.
         </div>
+
     </div>
     """, unsafe_allow_html=True)
 
     st.markdown("---")
 
     st.markdown("""
-    <div style="font-size:10px;color:#8197AA;line-height:1.8;">
+    <div style="font-size:10px;color:#8197AA;line-height:1.9;">
         <b style="color:#FF9B50;">SUPPORTED CLASSES</b><br>
         Alligator · Block · Crack · Edge<br>
         Longitudinal · Pothole · Transverse
@@ -600,7 +666,7 @@ st.markdown("""
         <div class="hero-bottom">
             <div class="hero-chip">⚡ YOLOv26s</div>
             <div class="hero-chip">🎯 7 Damage Classes</div>
-            <div class="hero-chip">🔍 Real-time Inference</div>
+            <div class="hero-chip">🔍 Image Inference</div>
         </div>
 
     </div>
@@ -609,13 +675,18 @@ st.markdown("""
 
 
 # =========================================================
-# MODEL LOADING
+# LOAD MODEL
 # =========================================================
 
 try:
-    model = load_model(DRIVE_FILE_ID, WEIGHTS_PATH)
+
+    model = load_model(
+        DRIVE_FILE_ID,
+        WEIGHTS_PATH
+    )
 
 except Exception as e:
+
     st.error(f"Model loading failed: {e}")
     st.stop()
 
@@ -626,15 +697,19 @@ except Exception as e:
 
 st.markdown("""
 <div class="section-heading">
+
     <div class="section-icon">📤</div>
+
     <div>
         <div class="section-title">Upload Road Image</div>
         <div class="section-subtitle">
             Select an image to start the road damage inspection
         </div>
     </div>
+
 </div>
 """, unsafe_allow_html=True)
+
 
 uploaded_file = st.file_uploader(
     "Upload an image",
@@ -642,31 +717,19 @@ uploaded_file = st.file_uploader(
     label_visibility="collapsed",
 )
 
+
 if uploaded_file is None:
 
     st.markdown("""
-    <div style="
-        text-align:center;
-        padding:35px 20px;
-        background:linear-gradient(145deg,#1C3045,#172A3E);
-        border:1px dashed rgba(54,197,217,0.35);
-        border-radius:17px;
-        margin-top:10px;">
+    <div class="empty-state">
 
-        <div style="font-size:42px;">🛣️</div>
+        <div class="empty-icon">🛣️</div>
 
-        <div style="
-            color:#F1F5F9;
-            font-size:17px;
-            font-weight:800;
-            margin-top:12px;">
+        <div class="empty-title">
             Ready for Road Inspection
         </div>
 
-        <div style="
-            color:#91A5B9;
-            font-size:12px;
-            margin-top:8px;">
+        <div class="empty-description">
             Upload a road image to detect and analyze potential damage.
         </div>
 
@@ -681,22 +744,29 @@ if uploaded_file is None:
 if uploaded_file is not None:
 
     try:
+
         image = Image.open(uploaded_file)
         image = ImageOps.exif_transpose(image).convert("RGB")
+
         img_array = np.array(image)
 
         st.markdown("""
         <div class="section-heading">
+
             <div class="section-icon">🔍</div>
+
             <div>
                 <div class="section-title">Road Damage Analysis</div>
                 <div class="section-subtitle">
                     AI-powered detection and visual inspection
                 </div>
             </div>
+
         </div>
         """, unsafe_allow_html=True)
 
+
+        # Run YOLO inference
         with st.spinner("Analyzing road image..."):
 
             results = model.predict(
@@ -711,14 +781,18 @@ if uploaded_file is not None:
 
         # Annotated image
         annotated_image = result.plot()
+
         annotated_image = cv2.cvtColor(
             annotated_image,
             cv2.COLOR_BGR2RGB
         )
 
-        # Detection data
-        boxes = result.boxes
 
+        # =================================================
+        # EXTRACT DETECTIONS
+        # =================================================
+
+        boxes = result.boxes
         detection_data = []
 
         if boxes is not None and len(boxes) > 0:
@@ -727,6 +801,7 @@ if uploaded_file is not None:
 
                 class_id = int(box.cls[0].item())
                 class_name = model.names[class_id]
+
                 conf = float(box.conf[0].item())
 
                 x1, y1, x2, y2 = box.xyxy[0].tolist()
@@ -739,6 +814,7 @@ if uploaded_file is not None:
                     "X2": round(x2, 2),
                     "Y2": round(y2, 2),
                 })
+
 
         detections_df = pd.DataFrame(detection_data)
 
@@ -756,6 +832,7 @@ if uploaded_file is not None:
             else 0
         )
 
+
         # =================================================
         # METRICS
         # =================================================
@@ -763,31 +840,67 @@ if uploaded_file is not None:
         m1, m2, m3 = st.columns(3)
 
         with m1:
+
             st.markdown(f"""
             <div class="metric-card metric-orange">
-                <div class="metric-label">Total Detections</div>
-                <div class="metric-value">{total_detections}</div>
-                <div class="metric-caption">Detected road defects</div>
+
+                <div class="metric-label">
+                    Total Detections
+                </div>
+
+                <div class="metric-value">
+                    {total_detections}
+                </div>
+
+                <div class="metric-caption">
+                    Detected road defects
+                </div>
+
             </div>
             """, unsafe_allow_html=True)
+
 
         with m2:
+
             st.markdown(f"""
             <div class="metric-card metric-cyan">
-                <div class="metric-label">Average Confidence</div>
-                <div class="metric-value">{average_confidence:.1f}%</div>
-                <div class="metric-caption">Across detected objects</div>
+
+                <div class="metric-label">
+                    Average Confidence
+                </div>
+
+                <div class="metric-value">
+                    {average_confidence:.1f}%
+                </div>
+
+                <div class="metric-caption">
+                    Across detected objects
+                </div>
+
             </div>
             """, unsafe_allow_html=True)
 
+
         with m3:
+
             st.markdown(f"""
             <div class="metric-card">
-                <div class="metric-label">Damage Categories</div>
-                <div class="metric-value">{detected_classes}</div>
-                <div class="metric-caption">Unique detected classes</div>
+
+                <div class="metric-label">
+                    Damage Categories
+                </div>
+
+                <div class="metric-value">
+                    {detected_classes}
+                </div>
+
+                <div class="metric-caption">
+                    Unique detected classes
+                </div>
+
             </div>
             """, unsafe_allow_html=True)
+
 
         # =================================================
         # IMAGE COMPARISON
@@ -795,15 +908,19 @@ if uploaded_file is not None:
 
         st.markdown("""
         <div class="section-heading">
+
             <div class="section-icon">🖼️</div>
+
             <div>
                 <div class="section-title">Visual Comparison</div>
                 <div class="section-subtitle">
                     Original image versus AI detection output
                 </div>
             </div>
+
         </div>
         """, unsafe_allow_html=True)
+
 
         col1, col2 = st.columns(2, gap="large")
 
@@ -822,7 +939,6 @@ if uploaded_file is not None:
                 use_container_width=True,
             )
 
-            st.caption("Input road image")
 
         with col2:
 
@@ -839,7 +955,6 @@ if uploaded_file is not None:
                 use_container_width=True,
             )
 
-            st.caption("YOLO annotated output")
 
         # =================================================
         # DETECTION SUMMARY
@@ -847,15 +962,19 @@ if uploaded_file is not None:
 
         st.markdown("""
         <div class="section-heading">
+
             <div class="section-icon">📊</div>
+
             <div>
                 <div class="section-title">Detection Summary</div>
                 <div class="section-subtitle">
                     Breakdown of detected road damage categories
                 </div>
             </div>
+
         </div>
         """, unsafe_allow_html=True)
+
 
         if total_detections > 0:
 
@@ -878,6 +997,7 @@ if uploaded_file is not None:
 
                     st.markdown(f"""
                     <div class="detection-card">
+
                         <div style="
                             display:flex;
                             align-items:center;
@@ -885,6 +1005,7 @@ if uploaded_file is not None:
                             gap:8px;">
 
                             <div class="detection-name">
+
                                 <span style="
                                     display:inline-block;
                                     width:8px;
@@ -893,7 +1014,9 @@ if uploaded_file is not None:
                                     background:{color};
                                     margin-right:7px;">
                                 </span>
+
                                 {class_name}
+
                             </div>
 
                             <div style="
@@ -908,11 +1031,13 @@ if uploaded_file is not None:
                         <div class="detection-meta">
                             Detected instances
                         </div>
+
                     </div>
                     """, unsafe_allow_html=True)
 
+
             # =================================================
-            # DETECTION TABLE
+            # DETAILED TABLE
             # =================================================
 
             with st.expander("📋 View Detailed Detection Records"):
@@ -928,6 +1053,7 @@ if uploaded_file is not None:
                     use_container_width=True,
                     hide_index=True,
                 )
+
 
             # =================================================
             # CLASS DISTRIBUTION
@@ -949,17 +1075,18 @@ if uploaded_file is not None:
                     color="#FF8A32",
                 )
 
+
         else:
 
             st.markdown("""
             <div style="
                 text-align:center;
-                padding:27px;
+                padding:30px 20px;
                 background:rgba(54,197,217,0.06);
                 border:1px solid rgba(54,197,217,0.20);
                 border-radius:15px;">
 
-                <div style="font-size:32px;">✅</div>
+                <div style="font-size:34px;">✅</div>
 
                 <div style="
                     color:#8DE5EF;
@@ -980,7 +1107,9 @@ if uploaded_file is not None:
             </div>
             """, unsafe_allow_html=True)
 
+
     except Exception as e:
+
         st.error(f"Image processing failed: {e}")
 
 
@@ -990,14 +1119,18 @@ if uploaded_file is not None:
 
 st.markdown("""
 <div class="footer">
-    <div style="font-size:17px;font-weight:800;margin-bottom:7px;">
-        🛣️ RoadCare <strong>AI</strong>
+
+    <div class="footer-brand">
+        🛣️ RoadCare <span>AI</span>
     </div>
 
-    AI-Powered Road Damage Detection System
-    <br>
-    <span style="color:#637C91;">
+    <div>
+        AI-Powered Road Damage Detection System
+    </div>
+
+    <div class="footer-subtitle">
         Powered by YOLOv26s · Intelligent Road Inspection
-    </span>
+    </div>
+
 </div>
 """, unsafe_allow_html=True)
