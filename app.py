@@ -1,951 +1,1003 @@
 
 import os
-import base64
-
 import cv2
 import gdown
 import numpy as np
 import pandas as pd
-import streamlit as st
-
 from PIL import Image, ImageOps
+import streamlit as st
 from ultralytics import YOLO
 
 
-# ---------------------------------------------------------
-# Page Configuration
-# ---------------------------------------------------------
+# =========================================================
+# PAGE CONFIG
+# =========================================================
+
 st.set_page_config(
-    page_title="RoadCare AI",
+    page_title="RoadCare AI | Road Damage Intelligence",
     page_icon="🛣️",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 
-# ---------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------
-DRIVE_FILE_ID = "1qt7yJDpeqzeqKSrYaDl3XY-iKWP7U5bm"
-WEIGHTS_PATH = "best.pt"
+# =========================================================
+# THEME COLORS
+# =========================================================
 
-CLASS_INFO = {
-    "alligator": (
-        "Alligator Cracking",
-        "Network of interconnected cracks forming a pattern similar to alligator skin.",
-    ),
-    "block": (
-        "Block Cracking",
-        "Large interconnected rectangular cracks across the pavement surface.",
-    ),
-    "crack": (
-        "Road Cracking",
-        "Visible cracks indicating possible pavement deterioration.",
-    ),
-    "edge": (
-        "Edge Cracking",
-        "Cracks appearing along the edges of the pavement.",
-    ),
-    "longitudinal": (
-        "Longitudinal Cracking",
-        "Cracks running parallel to the road centerline.",
-    ),
-    "pothole": (
-        "Pothole",
-        "Depressions or holes in the road surface that may affect driving safety.",
-    ),
-    "transverse": (
-        "Transverse Cracking",
-        "Cracks extending across the pavement perpendicular to the road centerline.",
-    ),
+NAVY = "#101C2C"
+NAVY_LIGHT = "#1C3045"
+NAVY_CARD = "#223A50"
+ORANGE = "#FF8A32"
+CYAN = "#36C5D9"
+WHITE = "#F1F5F9"
+MUTED = "#A9B8C9"
+BORDER = "rgba(169,184,201,0.16)"
+
+CLASS_COLORS = {
+    "alligator": "#F97316",
+    "block": "#EAB308",
+    "crack": "#FB7185",
+    "edge": "#A78BFA",
+    "longitudinal": "#38BDF8",
+    "pothole": "#EF4444",
+    "transverse": "#2DD4BF",
 }
 
 
-# ---------------------------------------------------------
-# Road SVG Illustration
-# ---------------------------------------------------------
-ROAD_SVG = """
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 210">
-<defs>
-    <linearGradient id="road" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#A78BFA"/>
-        <stop offset=".5" stop-color="#7C3AED"/>
-        <stop offset="1" stop-color="#4C1D95"/>
-    </linearGradient>
-    <linearGradient id="line" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#FFFFFF"/>
-        <stop offset="1" stop-color="#F9A8D4"/>
-    </linearGradient>
-    <radialGradient id="glow">
-        <stop offset="0" stop-color="#C084FC" stop-opacity=".35"/>
-        <stop offset="1" stop-color="#C084FC" stop-opacity="0"/>
-    </radialGradient>
-</defs>
+# =========================================================
+# CUSTOM CSS
+# =========================================================
 
-<ellipse cx="130" cy="185" rx="115" ry="22" fill="url(#glow)"/>
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-<path d="M92 15 L168 15 L239 190 L21 190 Z"
-      fill="url(#road)" stroke="#C4B5FD" stroke-width="2"/>
+:root {
+    --navy: #101C2C;
+    --navy-light: #1C3045;
+    --navy-card: #223A50;
+    --orange: #FF8A32;
+    --cyan: #36C5D9;
+    --white: #F1F5F9;
+    --muted: #A9B8C9;
+}
 
-<path d="M124 25 L136 25 L143 55 L117 55 Z"
-      fill="url(#line)"/>
-<path d="M111 78 L149 78 L158 110 L102 110 Z"
-      fill="url(#line)"/>
-<path d="M91 137 L169 137 L183 174 L77 174 Z"
-      fill="url(#line)"/>
+html, body, [class*="css"] {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
 
-<path d="M92 15 L21 190" stroke="#E9D5FF"
-      stroke-width="3" opacity=".8"/>
-<path d="M168 15 L239 190" stroke="#E9D5FF"
-      stroke-width="3" opacity=".8"/>
+.stApp {
+    background:
+        radial-gradient(ellipse at 10% 0%, rgba(54,197,217,0.09), transparent 32%),
+        radial-gradient(ellipse at 90% 5%, rgba(255,138,50,0.10), transparent 30%),
+        #101C2C;
+    color: #F1F5F9;
+}
 
-<g fill="none" stroke="#FBCFE8" stroke-width="3"
-   stroke-linecap="round">
-    <path d="M53 120 L65 110 L59 101 L73 92"/>
-    <path d="M195 91 L184 103 L193 114 L181 125"/>
-    <path d="M80 159 L92 151 L87 144"/>
-</g>
+header[data-testid="stHeader"] {
+    background: transparent;
+}
 
-<circle cx="130" cy="12" r="5" fill="#F9A8D4"/>
-<circle cx="18" cy="185" r="4" fill="#C084FC"/>
-<circle cx="242" cy="185" r="4" fill="#C084FC"/>
-</svg>
-"""
+#MainMenu, footer {
+    visibility: hidden;
+}
+
+.block-container {
+    max-width: 1450px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+/* Sidebar */
+
+section[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #172A3E 0%, #101C2C 100%);
+    border-right: 1px solid rgba(169,184,201,0.12);
+}
+
+section[data-testid="stSidebar"] * {
+    color: #F1F5F9;
+}
+
+section[data-testid="stSidebar"] .stSlider [data-baseweb="slider"] {
+    margin-top: 8px;
+}
+
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+    color: #A9B8C9;
+}
+
+/* Hero */
+
+.hero {
+    position: relative;
+    overflow: hidden;
+    padding: 36px 40px;
+    border-radius: 25px;
+    border: 1px solid rgba(54,197,217,0.20);
+    background:
+        linear-gradient(115deg, rgba(28,48,69,0.98), rgba(16,28,44,0.97));
+    box-shadow: 0 15px 45px rgba(0,0,0,0.16);
+    margin-bottom: 28px;
+}
+
+.hero::before {
+    content: "";
+    position: absolute;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    right: -100px;
+    top: -190px;
+    background: rgba(255,138,50,0.15);
+    filter: blur(30px);
+}
+
+.hero::after {
+    content: "";
+    position: absolute;
+    width: 250px;
+    height: 250px;
+    border-radius: 50%;
+    right: 170px;
+    bottom: -190px;
+    background: rgba(54,197,217,0.14);
+    filter: blur(30px);
+}
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+}
+
+.brand-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,138,50,0.12);
+    color: #FFB16F;
+    border: 1px solid rgba(255,138,50,0.30);
+    padding: 7px 13px;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+}
+
+.hero-title {
+    font-size: clamp(32px, 4vw, 48px);
+    font-weight: 800;
+    letter-spacing: -1.8px;
+    line-height: 1.15;
+    color: #F1F5F9;
+    margin: 19px 0 10px 0;
+}
+
+.hero-title span {
+    background: linear-gradient(90deg, #FF8A32, #FFC078);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.hero-description {
+    color: #B8C7D7;
+    font-size: 14px;
+    line-height: 1.9;
+    max-width: 650px;
+}
+
+.hero-bottom {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+}
+
+.hero-chip {
+    background: rgba(54,197,217,0.09);
+    border: 1px solid rgba(54,197,217,0.20);
+    color: #8DE5EF;
+    padding: 7px 12px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* Section titles */
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 30px 0 17px 0;
+}
+
+.section-icon {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    background: rgba(255,138,50,0.13);
+    border: 1px solid rgba(255,138,50,0.22);
+    font-size: 17px;
+}
+
+.section-title {
+    font-size: 19px;
+    font-weight: 800;
+    color: #F1F5F9;
+}
+
+.section-subtitle {
+    font-size: 11px;
+    color: #91A5B9;
+    margin-top: 3px;
+}
+
+/* Metric cards */
+
+.metric-card {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(145deg, #223A50, #1A3045);
+    border: 1px solid rgba(169,184,201,0.13);
+    border-radius: 17px;
+    padding: 19px 20px;
+    min-height: 115px;
+}
+
+.metric-card::after {
+    content: "";
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    right: -45px;
+    top: -50px;
+    border-radius: 50%;
+    background: rgba(54,197,217,0.09);
+    filter: blur(10px);
+}
+
+.metric-label {
+    color: #A9B8C9;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.metric-value {
+    color: #F1F5F9;
+    font-size: 30px;
+    font-weight: 800;
+    margin-top: 10px;
+    line-height: 1.2;
+}
+
+.metric-caption {
+    color: #8DA4B9;
+    font-size: 10px;
+    margin-top: 6px;
+}
+
+.metric-orange .metric-value {
+    color: #FF9B50;
+}
+
+.metric-cyan .metric-value {
+    color: #58D8E7;
+}
+
+/* Image containers */
+
+.image-panel {
+    background: linear-gradient(145deg, #1C3045, #172A3E);
+    border: 1px solid rgba(169,184,201,0.14);
+    border-radius: 18px;
+    padding: 15px;
+    height: 100%;
+}
+
+.image-panel-title {
+    color: #F1F5F9;
+    font-weight: 800;
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+.image-panel-caption {
+    color: #91A5B9;
+    font-size: 10px;
+    margin-top: 9px;
+}
+
+/* Detection cards */
+
+.detection-card {
+    background: linear-gradient(145deg, #223A50, #1A3045);
+    border: 1px solid rgba(169,184,201,0.13);
+    border-radius: 15px;
+    padding: 16px;
+    margin-bottom: 10px;
+}
+
+.detection-name {
+    color: #F1F5F9;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.detection-confidence {
+    color: #58D8E7;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.detection-meta {
+    color: #91A5B9;
+    font-size: 10px;
+    margin-top: 7px;
+}
+
+/* Upload area */
+
+[data-testid="stFileUploader"] {
+    background: rgba(28,48,69,0.65);
+    border: 1px dashed rgba(54,197,217,0.40);
+    border-radius: 17px;
+    padding: 14px;
+}
+
+[data-testid="stFileUploader"] section {
+    background: transparent;
+}
+
+[data-testid="stFileUploader"] label,
+[data-testid="stFileUploader"] small {
+    color: #C4D2DF !important;
+}
+
+[data-testid="stFileUploader"] button {
+    background: linear-gradient(90deg, #FF8A32, #FFB15C) !important;
+    color: #172A3E !important;
+    border: none !important;
+    border-radius: 9px !important;
+    font-weight: 800 !important;
+}
+
+/* Buttons */
+
+.stButton > button {
+    background: linear-gradient(100deg, #FF8A32, #FFB15C);
+    color: #172A3E !important;
+    border: none;
+    border-radius: 11px;
+    padding: 10px 20px;
+    font-weight: 800;
+    transition: 0.25s ease;
+}
+
+.stButton > button:hover {
+    box-shadow: 0 0 22px rgba(255,138,50,0.28);
+    transform: translateY(-2px);
+}
+
+/* Tabs */
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+    border-bottom: 1px solid rgba(169,184,201,0.15);
+}
+
+.stTabs [data-baseweb="tab"] {
+    color: #A9B8C9;
+    background: transparent;
+    border-radius: 9px 9px 0 0;
+    font-weight: 700;
+}
+
+.stTabs [aria-selected="true"] {
+    color: #FFAB69 !important;
+    border-bottom: 2px solid #FF8A32 !important;
+}
+
+/* Dataframe */
+
+[data-testid="stDataFrame"] {
+    border: 1px solid rgba(169,184,201,0.15);
+    border-radius: 13px;
+    overflow: hidden;
+}
+
+/* Alerts */
+
+.stAlert {
+    border-radius: 12px;
+}
+
+/* Footer */
+
+.footer {
+    text-align: center;
+    margin-top: 45px;
+    padding: 22px;
+    border-top: 1px solid rgba(169,184,201,0.13);
+    color: #8197AA;
+    font-size: 11px;
+}
+
+.footer strong {
+    color: #FF9B50;
+}
+
+/* Expander */
+
+[data-testid="stExpander"] {
+    background: rgba(28,48,69,0.60);
+    border: 1px solid rgba(169,184,201,0.13);
+    border-radius: 13px;
+}
+
+</style>
+""", unsafe_allow_html=True)
 
 
-# ---------------------------------------------------------
-# Model Download & Loading
-# ---------------------------------------------------------
-def download_weights_from_drive(file_id: str, output_path: str) -> str:
+# =========================================================
+# MODEL CONFIGURATION
+# =========================================================
 
-    if (
-        os.path.exists(output_path)
-        and os.path.getsize(output_path) > 1_000_000
-    ):
-        with open(output_path, "rb") as f:
-            header = f.read(32)
+DRIVE_FILE_ID = "1PMZpiT6D1Pk0a-Em4ZlCkWGe_dT6pMz5"
+WEIGHTS_PATH = "best.pt"
 
-        if b"<html" not in header.lower() and b"<!doctype" not in header.lower():
-            return output_path
 
-        os.remove(output_path)
+def download_weights_from_drive(file_id, output_path):
+    if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
+        return output_path
 
-    with st.spinner("Downloading YOLOv26s model weights..."):
+    url = f"https://drive.google.com/uc?id={file_id}"
 
-        downloaded = gdown.download(
-            id=file_id,
-            output=output_path,
-            quiet=False,
-        )
+    with st.spinner("Downloading YOLO model weights..."):
+        gdown.download(url, output_path, quiet=False)
 
-    if (
-        not downloaded
-        or not os.path.exists(output_path)
-        or os.path.getsize(output_path) < 1_000_000
-    ):
-        raise RuntimeError(
-            "Failed to download model weights. "
-            "Make sure Google Drive sharing is set to Anyone with the link."
-        )
+    if not os.path.exists(output_path) or os.path.getsize(output_path) == 0:
+        raise RuntimeError("Model weights could not be downloaded.")
 
     with open(output_path, "rb") as f:
-        header = f.read(32)
+        header = f.read(100)
 
     if b"<html" in header.lower() or b"<!doctype" in header.lower():
         os.remove(output_path)
         raise RuntimeError(
-            "Google Drive returned an HTML page instead of the model file."
+            "Google Drive returned an HTML page instead of model weights. "
+            "Check the file sharing permissions."
         )
 
     return output_path
 
 
-@st.cache_resource(show_spinner="Loading YOLOv26s model...")
-def load_model():
-
-    resolved_path = download_weights_from_drive(
-        DRIVE_FILE_ID,
-        WEIGHTS_PATH,
-    )
-
+@st.cache_resource
+def load_model(file_id, weights_path):
+    resolved_path = download_weights_from_drive(file_id, weights_path)
     return YOLO(resolved_path)
 
 
-try:
-    model = load_model()
+# =========================================================
+# SIDEBAR
+# =========================================================
 
-except Exception as exc:
-    st.error(f"Model initialization error: {exc}")
-    st.stop()
-
-
-# ---------------------------------------------------------
-# Global Styling
-# ---------------------------------------------------------
-st.markdown(
-    """
-    <style>
-
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
-    html, body, [class*="css"] {
-        font-family: 'Plus Jakarta Sans', sans-serif;
-    }
-
-    :root, .stApp {
-        color-scheme: light;
-    }
-
-    .stApp {
-        background: linear-gradient(
-            180deg,
-            #FAF5FF 0%,
-            #FFFFFF 55%,
-            #FAF5FF 100%
-        );
-        color: #3B0764;
-    }
-
-    .block-container {
-        max-width: 1250px;
-        padding-top: 1.5rem;
-        padding-bottom: 2.5rem;
-    }
-
-    /* Sidebar */
-
-    section[data-testid="stSidebar"] {
-        background: #F5EBFF !important;
-        border-right: 1px solid #E9D5FF !important;
-    }
-
-    section[data-testid="stSidebar"] * {
-        color: #3B0764;
-    }
-
-    section[data-testid="stSidebar"] hr {
-        border-color: #E9D5FF !important;
-    }
-
-    /* Hero */
-
-    .rc-hero {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 25px;
-
-        background: linear-gradient(
-            120deg,
-            #F3E8FF 0%,
-            #FAF5FF 48%,
-            #FCE7F3 100%
-        );
-
-        border: 1px solid #E9D5FF;
-        border-radius: 24px;
-        padding: 28px 34px;
-        margin-bottom: 24px;
-
-        box-shadow: 0 14px 32px rgba(124, 58, 237, 0.13);
-    }
-
-    .rc-tag {
-        display: inline-block;
-        background: #FCE7F3;
-        color: #7E22CE !important;
-        border: 1px solid #F9A8D4;
-        padding: 5px 13px;
-        border-radius: 999px;
-        font-size: .74rem;
-        font-weight: 800;
-        letter-spacing: .06em;
-        margin-bottom: 11px;
-    }
-
-    .rc-hero h1 {
-        margin: 0;
-        font-size: 2.5rem;
-        font-weight: 800;
-        color: #3B0764 !important;
-        line-height: 1.15;
-    }
-
-    .rc-hero h1 span {
-        background: linear-gradient(90deg, #7C3AED, #EC4899);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
-
-    .rc-hero p {
-        color: #4C1D95 !important;
-        font-size: .94rem;
-        max-width: 690px;
-        line-height: 1.7;
-        margin: 10px 0 0;
-    }
-
-    .road-svg-wrap {
-        flex-shrink: 0;
-        width: 205px;
-        height: 175px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-
-        background: radial-gradient(
-            circle at center,
-            #FFFFFF 0%,
-            #F3E8FF 100%
-        );
-
-        border: 1px solid #DDD6FE;
-        border-radius: 25px;
-
-        box-shadow: 0 12px 28px rgba(124, 58, 237, .17);
-    }
-
-    .road-svg-wrap img {
-        animation: road-float 4s ease-in-out infinite;
-    }
-
-    @keyframes road-float {
-        50% { transform: translateY(-6px); }
-    }
-
-    /* Cards */
-
-    div[data-testid="stVerticalBlockBorderWrapper"] {
-        border-color: #E9D5FF !important;
-        border-radius: 18px !important;
-        background: #FFFFFF;
-    }
-
-    .rc-info {
-        background: #FAF5FF;
-        border: 1px solid #E9D5FF;
-        border-radius: 13px;
-        padding: 15px;
-        color: #4C1D95 !important;
-        line-height: 1.6;
-    }
-
-    /* Metrics */
-
-    div[data-testid="stMetric"] {
-        background: #FFFFFF;
-        border: 1px solid #E9D5FF;
-        border-radius: 17px;
-        padding: 16px 19px;
-        box-shadow: 0 5px 15px rgba(124, 58, 237, .06);
-    }
-
-    div[data-testid="stMetric"] label,
-    div[data-testid="stMetric"] label p {
-        color: #6D28D9 !important;
-        font-weight: 700 !important;
-    }
-
-    div[data-testid="stMetric"] [data-testid="stMetricValue"] {
-        color: #3B0764 !important;
-        font-weight: 800 !important;
-    }
-
-    /* Result box */
-
-    .res-box {
-        background: linear-gradient(110deg, #FAF5FF, #FCE7F3);
-        border: 1px solid #E9D5FF;
-        border-radius: 15px;
-        padding: 17px;
-        margin-bottom: 14px;
-    }
-
-    .res-title {
-        font-size: 1.25rem;
-        font-weight: 800;
-        color: #3B0764 !important;
-        margin: 0;
-    }
-
-    .res-conf {
-        color: #7C3AED !important;
-        font-size: 1rem;
-        font-weight: 800;
-        margin-top: 6px;
-    }
-
-    .res-desc {
-        color: #4C1D95 !important;
-        font-size: .88rem;
-        line-height: 1.65;
-        margin-bottom: 15px;
-    }
-
-    .tag-warn {
-        display: inline-block;
-        background: rgba(248, 113, 113, .14);
-        color: #BE185D !important;
-        border: 1px solid #F9A8D4;
-        padding: 5px 11px;
-        border-radius: 999px;
-        font-size: .76rem;
-        font-weight: 800;
-    }
-
-    .tag-ok {
-        display: inline-block;
-        background: rgba(34, 197, 94, .12);
-        color: #15803D !important;
-        border: 1px solid #86EFAC;
-        padding: 5px 11px;
-        border-radius: 999px;
-        font-size: .76rem;
-        font-weight: 800;
-    }
-
-    /* Detection probability bars */
-
-    .p-row {
-        margin-bottom: 13px;
-    }
-
-    .p-head {
-        display: flex;
-        justify-content: space-between;
-        color: #3B0764 !important;
-        font-size: .85rem;
-        font-weight: 700;
-        margin-bottom: 5px;
-    }
-
-    .p-track {
-        height: 9px;
-        width: 100%;
-        background: #F3E8FF;
-        border-radius: 999px;
-        overflow: hidden;
-    }
-
-    .p-fill {
-        height: 100%;
-        background: linear-gradient(90deg, #7C3AED, #EC4899);
-        border-radius: 999px;
-    }
-
-    /* Tables */
-
-    .rc-table {
-        overflow-x: auto;
-        background: #FFFFFF;
-        border: 1px solid #E9D5FF;
-        border-radius: 16px;
-        box-shadow: 0 10px 24px rgba(124, 58, 237, .09);
-    }
-
-    .rc-table table {
-        width: 100%;
-        border-collapse: collapse;
-        border: none;
-        margin: 0;
-    }
-
-    .rc-table th, .rc-table td {
-        border: none !important;
-        padding: 13px 15px;
-        text-align: center;
-        white-space: nowrap;
-    }
-
-    .rc-table th {
-        background: #6D28D9;
-        color: #FFFFFF !important;
-        font-size: .86rem;
-        font-weight: 800;
-    }
-
-    .rc-table td {
-        color: #3B0764 !important;
-        font-size: .87rem;
-        font-weight: 500;
-        border-top: 1px solid #E9D5FF !important;
-    }
-
-    .rc-table tbody tr {
-        background: #FFFFFF;
-    }
-
-    .rc-table tbody tr:nth-child(even) {
-        background: #FAF5FF;
-    }
-
-    .rc-table td:first-child,
-    .rc-table th:first-child {
-        text-align: left;
-    }
-
-    /* Upload */
-
-    [data-testid="stFileUploaderDropzone"] {
-        background: #FAF5FF !important;
-        border: 2px dashed #A855F7 !important;
-        border-radius: 15px !important;
-    }
-
-    [data-testid="stFileUploader"] * {
-        color: #4C1D95 !important;
-    }
-
-    [data-testid="stFileUploader"] button {
-        background: #FFFFFF !important;
-        border: 1px solid #A855F7 !important;
-        border-radius: 9px !important;
-    }
-
-    /* Sliders */
-
-    div[data-testid="stSlider"] * {
-        color: #4C1D95 !important;
-    }
-
-    div[data-baseweb="slider"] div[role="slider"] {
-        background: #7C3AED !important;
-        border-color: #7C3AED !important;
-    }
-
-    /* Headings and Text */
-
-    h1, h2, h3, h4, p, li, label {
-        color: #3B0764;
-    }
-
-    [data-testid="stCaptionContainer"],
-    [data-testid="stCaptionContainer"] p {
-        color: #6D28D9 !important;
-    }
-
-    header[data-testid="stHeader"] {
-        background: transparent !important;
-    }
-
-    hr {
-        border-color: #E9D5FF !important;
-    }
-
-    /* Tabs */
-
-    button[data-baseweb="tab"] p {
-        color: #4C1D95 !important;
-        font-weight: 700;
-    }
-
-    button[role="tab"][aria-selected="true"] p {
-        color: #7C3AED !important;
-    }
-
-    div[data-baseweb="tab-highlight"] {
-        background: #7C3AED !important;
-    }
-
-    /* Footer */
-
-    .rc-note {
-        text-align: center;
-        color: #4C1D95 !important;
-        font-size: .87rem;
-        margin-top: 25px;
-        padding: 14px;
-        background: #FFFFFF;
-        border: 1px solid #E9D5FF;
-        border-radius: 13px;
-    }
-
-    @media (max-width: 820px) {
-        .rc-hero {
-            flex-direction: column;
-            text-align: center;
-        }
-    }
-
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
-
-# ---------------------------------------------------------
-# Sidebar
-# ---------------------------------------------------------
 with st.sidebar:
 
-    st.markdown("### 🛣️ RoadCare AI")
-
-    st.caption("Fine-tuned YOLOv26s Road Damage Detection")
-
-    st.divider()
-
-    st.markdown("**Model Details**")
-
-    st.write("- **Architecture:** YOLOv26s")
-    st.write("- **Task:** Object Detection")
-    st.write("- **Classes:** 7 Road Damage Types")
-    st.write("- **Weights:** best.pt")
-    st.write("- **Input:** RGB Road Images")
-
-    st.divider()
-
-    st.markdown("**Detection Classes**")
-
-    for class_name in CLASS_INFO:
-        st.write(f"• {class_name.capitalize()}")
-
-    st.divider()
-
-    st.caption(
-        "For educational and research demonstration only. "
-        "Detection results should be reviewed before making "
-        "road maintenance decisions."
-    )
-
-
-# ---------------------------------------------------------
-# Hero Header
-# ---------------------------------------------------------
-st.markdown(
-    f"""
-    <div class="rc-hero">
-
-        <div>
-            <div class="rc-tag">
-                YOLOv26s • ROAD DAMAGE DETECTION
+    st.markdown("""
+    <div style="padding: 12px 0 24px 0;">
+        <div style="display:flex; align-items:center; gap:12px;">
+            <div style="
+                width:45px;height:45px;border-radius:13px;
+                background:linear-gradient(135deg,#FF8A32,#FFC078);
+                display:flex;align-items:center;justify-content:center;
+                font-size:23px;
+                box-shadow:0 5px 20px rgba(255,138,50,0.20);">
+                🛣️
             </div>
-
-            <h1>RoadCare <span>AI</span></h1>
-
-            <p>
-                Intelligent road surface inspection using deep learning.
-                Upload a road image to detect and analyze
-                <strong>7 types of pavement defects</strong>
-                with bounding boxes and confidence scores.
-            </p>
+            <div>
+                <div style="font-size:20px;font-weight:800;color:#F1F5F9;">
+                    RoadCare <span style="color:#FF9B50;">AI</span>
+                </div>
+                <div style="font-size:9px;letter-spacing:1.5px;color:#91A5B9;">
+                    ROAD INTELLIGENCE
+                </div>
+            </div>
         </div>
-
-        <div class="road-svg-wrap">
-            <img
-                src="data:image/svg+xml;base64,{base64.b64encode(ROAD_SVG.encode()).decode()}"
-                width="190"
-                alt="Road illustration"
-            >
-        </div>
-
     </div>
-    """,
-    unsafe_allow_html=True,
-)
+    """, unsafe_allow_html=True)
 
+    st.markdown("---")
 
-# ---------------------------------------------------------
-# Inference Parameters
-# ---------------------------------------------------------
-with st.sidebar:
+    st.markdown("### ⚙️ Detection Settings")
+    st.caption("Customize the model inference parameters.")
 
-    st.markdown("**Inference Parameters**")
-
-    conf_threshold = st.slider(
+    confidence = st.slider(
         "Confidence Threshold",
         min_value=0.05,
         max_value=0.95,
         value=0.25,
         step=0.05,
+        help="Minimum confidence score required for a detection.",
     )
 
-    iou_threshold = st.slider(
+    iou = st.slider(
         "IoU Threshold",
         min_value=0.10,
         max_value=0.90,
         value=0.45,
         step=0.05,
+        help="Intersection over Union threshold for NMS.",
     )
 
-    imgsz = st.select_slider(
-        "Image Size (imgsz)",
+    imgsz = st.selectbox(
+        "Image Size",
         options=[416, 512, 640],
-        value=640,
+        index=2,
+        help="Input image resolution used by YOLO.",
     )
 
+    st.markdown("---")
 
-# ---------------------------------------------------------
-# Image Upload
-# ---------------------------------------------------------
-left, right = st.columns([1, 1.15], gap="large")
+    st.markdown("### 🧠 Model Information")
 
-with left:
+    st.markdown("""
+    <div style="
+        background:rgba(54,197,217,0.07);
+        border:1px solid rgba(54,197,217,0.18);
+        border-radius:13px;
+        padding:14px;">
+        <div style="font-size:11px;color:#8DE5EF;font-weight:800;">
+            YOLOv26s
+        </div>
+        <div style="font-size:10px;color:#A9B8C9;margin-top:7px;line-height:1.8;">
+            Custom-trained road damage detection model.
+            <br>7 road damage categories.
+            <br>Image-based inference.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
-    with st.container(border=True, key="card_upload"):
+    st.markdown("---")
 
-        st.subheader("📤 Upload Road Image")
+    st.markdown("""
+    <div style="font-size:10px;color:#8197AA;line-height:1.8;">
+        <b style="color:#FF9B50;">SUPPORTED CLASSES</b><br>
+        Alligator · Block · Crack · Edge<br>
+        Longitudinal · Pothole · Transverse
+    </div>
+    """, unsafe_allow_html=True)
 
-        uploaded_file = st.file_uploader(
-            "Choose a road image",
-            type=["jpg", "jpeg", "png", "webp"],
-            label_visibility="collapsed",
+
+# =========================================================
+# HERO SECTION
+# =========================================================
+
+st.markdown("""
+<div class="hero">
+    <div class="hero-content">
+
+        <div class="brand-tag">
+            🛣️ &nbsp; AI-POWERED ROAD INSPECTION
+        </div>
+
+        <div class="hero-title">
+            RoadCare <span>AI</span>
+        </div>
+
+        <div class="hero-description">
+            Intelligent road damage detection powered by deep learning.
+            Analyze road images, identify damaged areas, and visualize
+            detected defects with an automated AI inspection system.
+        </div>
+
+        <div class="hero-bottom">
+            <div class="hero-chip">⚡ YOLOv26s</div>
+            <div class="hero-chip">🎯 7 Damage Classes</div>
+            <div class="hero-chip">🔍 Real-time Inference</div>
+        </div>
+
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+
+# =========================================================
+# MODEL LOADING
+# =========================================================
+
+try:
+    model = load_model(DRIVE_FILE_ID, WEIGHTS_PATH)
+
+except Exception as e:
+    st.error(f"Model loading failed: {e}")
+    st.stop()
+
+
+# =========================================================
+# UPLOAD SECTION
+# =========================================================
+
+st.markdown("""
+<div class="section-heading">
+    <div class="section-icon">📤</div>
+    <div>
+        <div class="section-title">Upload Road Image</div>
+        <div class="section-subtitle">
+            Select an image to start the road damage inspection
+        </div>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+uploaded_file = st.file_uploader(
+    "Upload an image",
+    type=["jpg", "jpeg", "png", "webp"],
+    label_visibility="collapsed",
+)
+
+if uploaded_file is None:
+
+    st.markdown("""
+    <div style="
+        text-align:center;
+        padding:35px 20px;
+        background:linear-gradient(145deg,#1C3045,#172A3E);
+        border:1px dashed rgba(54,197,217,0.35);
+        border-radius:17px;
+        margin-top:10px;">
+
+        <div style="font-size:42px;">🛣️</div>
+
+        <div style="
+            color:#F1F5F9;
+            font-size:17px;
+            font-weight:800;
+            margin-top:12px;">
+            Ready for Road Inspection
+        </div>
+
+        <div style="
+            color:#91A5B9;
+            font-size:12px;
+            margin-top:8px;">
+            Upload a road image to detect and analyze potential damage.
+        </div>
+
+    </div>
+    """, unsafe_allow_html=True)
+
+
+# =========================================================
+# INFERENCE
+# =========================================================
+
+if uploaded_file is not None:
+
+    try:
+        image = Image.open(uploaded_file)
+        image = ImageOps.exif_transpose(image).convert("RGB")
+        img_array = np.array(image)
+
+        st.markdown("""
+        <div class="section-heading">
+            <div class="section-icon">🔍</div>
+            <div>
+                <div class="section-title">Road Damage Analysis</div>
+                <div class="section-subtitle">
+                    AI-powered detection and visual inspection
+                </div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        with st.spinner("Analyzing road image..."):
+
+            results = model.predict(
+                source=img_array,
+                conf=confidence,
+                iou=iou,
+                imgsz=imgsz,
+                verbose=False,
+            )
+
+        result = results[0]
+
+        # Annotated image
+        annotated_image = result.plot()
+        annotated_image = cv2.cvtColor(
+            annotated_image,
+            cv2.COLOR_BGR2RGB
         )
 
-        if uploaded_file is not None:
+        # Detection data
+        boxes = result.boxes
 
-            image = Image.open(uploaded_file)
-            image = ImageOps.exif_transpose(image).convert("RGB")
+        detection_data = []
+
+        if boxes is not None and len(boxes) > 0:
+
+            for box in boxes:
+
+                class_id = int(box.cls[0].item())
+                class_name = model.names[class_id]
+                conf = float(box.conf[0].item())
+
+                x1, y1, x2, y2 = box.xyxy[0].tolist()
+
+                detection_data.append({
+                    "Class": str(class_name),
+                    "Confidence": conf,
+                    "X1": round(x1, 2),
+                    "Y1": round(y1, 2),
+                    "X2": round(x2, 2),
+                    "Y2": round(y2, 2),
+                })
+
+        detections_df = pd.DataFrame(detection_data)
+
+        total_detections = len(detection_data)
+
+        average_confidence = (
+            np.mean([d["Confidence"] for d in detection_data]) * 100
+            if total_detections > 0
+            else 0
+        )
+
+        detected_classes = (
+            len(set(d["Class"] for d in detection_data))
+            if total_detections > 0
+            else 0
+        )
+
+        # =================================================
+        # METRICS
+        # =================================================
+
+        m1, m2, m3 = st.columns(3)
+
+        with m1:
+            st.markdown(f"""
+            <div class="metric-card metric-orange">
+                <div class="metric-label">Total Detections</div>
+                <div class="metric-value">{total_detections}</div>
+                <div class="metric-caption">Detected road defects</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+        with m2:
+            st.markdown(f"""
+            <div class="metric-card metric-cyan">
+                <div class="metric-label">Average Confidence</div>
+                <div class="metric-value">{average_confidence:.1f}%</div>
+                <div class="metric-caption">Across detected objects</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+        with m3:
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-label">Damage Categories</div>
+                <div class="metric-value">{detected_classes}</div>
+                <div class="metric-caption">Unique detected classes</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+        # =================================================
+        # IMAGE COMPARISON
+        # =================================================
+
+        st.markdown("""
+        <div class="section-heading">
+            <div class="section-icon">🖼️</div>
+            <div>
+                <div class="section-title">Visual Comparison</div>
+                <div class="section-subtitle">
+                    Original image versus AI detection output
+                </div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        col1, col2 = st.columns(2, gap="large")
+
+        with col1:
+
+            st.markdown("""
+            <div class="image-panel">
+                <div class="image-panel-title">
+                    📷 Original Image
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
 
             st.image(
                 image,
-                caption=(
-                    f"{uploaded_file.name} • "
-                    f"{image.size[0]} × {image.size[1]} px"
-                ),
                 use_container_width=True,
             )
 
-        else:
+            st.caption("Input road image")
 
-            st.markdown(
-                """
-                <div class="rc-info">
-                    <strong>Ready for Inspection</strong><br>
-                    Upload a road image to start detecting pavement
-                    defects and analyzing road conditions.
-                    <br><br>
-                    Supported formats: JPG, JPEG, PNG, WEBP
+        with col2:
+
+            st.markdown("""
+            <div class="image-panel">
+                <div class="image-panel-title">
+                    🎯 Detection Results
                 </div>
-                """,
-                unsafe_allow_html=True,
+            </div>
+            """, unsafe_allow_html=True)
+
+            st.image(
+                annotated_image,
+                use_container_width=True,
             )
 
+            st.caption("YOLO annotated output")
 
-# ---------------------------------------------------------
-# Detection & Results
-# ---------------------------------------------------------
-with right:
+        # =================================================
+        # DETECTION SUMMARY
+        # =================================================
 
-    with st.container(border=True, key="card_result"):
-
-        st.subheader("🔍 Detection Results")
-
-        if uploaded_file is None:
-
-            st.markdown(
-                """
-                <div class="rc-info">
-                    Detection results will appear here after
-                    uploading a road image.
+        st.markdown("""
+        <div class="section-heading">
+            <div class="section-icon">📊</div>
+            <div>
+                <div class="section-title">Detection Summary</div>
+                <div class="section-subtitle">
+                    Breakdown of detected road damage categories
                 </div>
-                """,
-                unsafe_allow_html=True,
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        if total_detections > 0:
+
+            class_counts = (
+                detections_df["Class"]
+                .value_counts()
+                .to_dict()
             )
 
-        else:
+            class_columns = st.columns(3)
 
-            try:
+            for index, (class_name, count) in enumerate(class_counts.items()):
 
-                with st.spinner("Analyzing road surface..."):
-
-                    img_array = np.array(image)
-
-                    results = model.predict(
-                        source=img_array,
-                        conf=conf_threshold,
-                        iou=iou_threshold,
-                        imgsz=imgsz,
-                        verbose=False,
-                    )
-
-                result = results[0]
-
-                plotted_bgr = result.plot()
-                plotted_rgb = cv2.cvtColor(
-                    plotted_bgr,
-                    cv2.COLOR_BGR2RGB,
+                color = CLASS_COLORS.get(
+                    str(class_name).lower(),
+                    CYAN
                 )
 
-                st.image(
-                    plotted_rgb,
-                    caption="YOLOv26s Detection Output",
-                    use_container_width=True,
-                )
+                with class_columns[index % 3]:
 
-                # -----------------------------------------
-                # Detection Statistics
-                # -----------------------------------------
-                if result.boxes is not None and len(result.boxes) > 0:
+                    st.markdown(f"""
+                    <div class="detection-card">
+                        <div style="
+                            display:flex;
+                            align-items:center;
+                            justify-content:space-between;
+                            gap:8px;">
 
-                    cls_ids = (
-                        result.boxes.cls.cpu()
-                        .numpy()
-                        .astype(int)
-                    )
-
-                    confs = result.boxes.conf.cpu().numpy()
-
-                    xyxy = result.boxes.xyxy.cpu().numpy()
-
-                    names = model.names
-
-                    class_counts = {}
-                    detections_rows = []
-
-                    for idx, (cls_id, conf_val, box) in enumerate(
-                        zip(cls_ids, confs, xyxy),
-                        start=1,
-                    ):
-
-                        label = names.get(cls_id, str(cls_id))
-
-                        class_counts[label] = (
-                            class_counts.get(label, 0) + 1
-                        )
-
-                        detections_rows.append({
-                            "#": idx,
-                            "Damage Type": label.capitalize(),
-                            "Confidence": f"{conf_val:.2%}",
-                            "X1": int(box[0]),
-                            "Y1": int(box[1]),
-                            "X2": int(box[2]),
-                            "Y2": int(box[3]),
-                        })
-
-                    st.divider()
-
-                    st.markdown("**Detection Overview**")
-
-                    m1, m2, m3 = st.columns(3)
-
-                    m1.metric(
-                        "Total Detections",
-                        len(detections_rows),
-                    )
-
-                    m2.metric(
-                        "Damage Types",
-                        len(class_counts),
-                    )
-
-                    m3.metric(
-                        "Avg. Confidence",
-                        f"{np.mean(confs) * 100:.1f}%",
-                    )
-
-                    st.markdown("**Detected Damage Categories**")
-
-                    for class_name, count in class_counts.items():
-
-                        st.markdown(
-                            f"""
-                            <div class="p-row">
-                                <div class="p-head">
-                                    <span>{class_name.capitalize()}</span>
-                                    <span>{count} detection(s)</span>
-                                </div>
-                                <div class="p-track">
-                                    <div class="p-fill"
-                                        style="width:{
-                                            count / len(detections_rows) * 100
-                                        }%;">
-                                    </div>
-                                </div>
+                            <div class="detection-name">
+                                <span style="
+                                    display:inline-block;
+                                    width:8px;
+                                    height:8px;
+                                    border-radius:50%;
+                                    background:{color};
+                                    margin-right:7px;">
+                                </span>
+                                {class_name}
                             </div>
-                            """,
-                            unsafe_allow_html=True,
-                        )
 
-                    st.markdown("**Detection Details**")
+                            <div style="
+                                color:{color};
+                                font-size:18px;
+                                font-weight:800;">
+                                {count}
+                            </div>
 
-                    detection_df = pd.DataFrame(detections_rows)
-
-                    table_html = (
-                        '<div class="rc-table"><table>'
-                        "<thead><tr>"
-                        + "".join(
-                            f"<th>{col}</th>"
-                            for col in detection_df.columns
-                        )
-                        + "</tr></thead><tbody>"
-                    )
-
-                    for row in detection_df.to_dict("records"):
-
-                        table_html += "<tr>"
-
-                        for value in row.values():
-                            table_html += f"<td>{value}</td>"
-
-                        table_html += "</tr>"
-
-                    table_html += "</tbody></table></div>"
-
-                    st.markdown(
-                        table_html,
-                        unsafe_allow_html=True,
-                    )
-
-                else:
-
-                    st.markdown(
-                        """
-                        <div class="rc-info">
-                            <strong>No Road Damage Detected</strong><br>
-                            No damage was detected above the current
-                            confidence threshold. Try lowering the
-                            confidence threshold to inspect more detections.
                         </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
 
-            except Exception as exc:
+                        <div class="detection-meta">
+                            Detected instances
+                        </div>
+                    </div>
+                    """, unsafe_allow_html=True)
 
-                st.error(f"Detection error: {exc}")
+            # =================================================
+            # DETECTION TABLE
+            # =================================================
+
+            with st.expander("📋 View Detailed Detection Records"):
+
+                display_df = detections_df.copy()
+
+                display_df["Confidence"] = (
+                    display_df["Confidence"] * 100
+                ).map(lambda x: f"{x:.2f}%")
+
+                st.dataframe(
+                    display_df,
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+            # =================================================
+            # CLASS DISTRIBUTION
+            # =================================================
+
+            with st.expander("📈 View Class Distribution"):
+
+                chart_data = (
+                    detections_df["Class"]
+                    .value_counts()
+                    .rename_axis("Damage Category")
+                    .reset_index(name="Count")
+                )
+
+                st.bar_chart(
+                    chart_data,
+                    x="Damage Category",
+                    y="Count",
+                    color="#FF8A32",
+                )
+
+        else:
+
+            st.markdown("""
+            <div style="
+                text-align:center;
+                padding:27px;
+                background:rgba(54,197,217,0.06);
+                border:1px solid rgba(54,197,217,0.20);
+                border-radius:15px;">
+
+                <div style="font-size:32px;">✅</div>
+
+                <div style="
+                    color:#8DE5EF;
+                    font-size:16px;
+                    font-weight:800;
+                    margin-top:10px;">
+                    No Damage Detected
+                </div>
+
+                <div style="
+                    color:#A9B8C9;
+                    font-size:11px;
+                    margin-top:7px;">
+                    The model did not identify any road damage
+                    above the selected confidence threshold.
+                </div>
+
+            </div>
+            """, unsafe_allow_html=True)
+
+    except Exception as e:
+        st.error(f"Image processing failed: {e}")
 
 
-# ---------------------------------------------------------
-# Road Damage Classes Information
-# ---------------------------------------------------------
-st.divider()
+# =========================================================
+# FOOTER
+# =========================================================
 
-st.markdown("## Road Damage Categories")
-
-st.caption(
-    "The model is trained to recognize seven different "
-    "types of pavement defects."
-)
-
-class_columns = st.columns(4, gap="medium")
-
-for i, (class_name, info) in enumerate(CLASS_INFO.items()):
-
-    title, description = info
-
-    with class_columns[i % 4]:
-
-        with st.container(border=True):
-
-            st.markdown(
-                f"**{title}**"
-            )
-
-            st.caption(description)
-
-
-# ---------------------------------------------------------
-# Footer
-# ---------------------------------------------------------
-st.markdown(
-    """
-    <div class="rc-note">
-        <strong>RoadCare AI</strong><br>
-        Intelligent Road Damage Detection powered by YOLOv26s.
-        <br>
-        For educational and research demonstration purposes.
+st.markdown("""
+<div class="footer">
+    <div style="font-size:17px;font-weight:800;margin-bottom:7px;">
+        🛣️ RoadCare <strong>AI</strong>
     </div>
-    """,
-    unsafe_allow_html=True,
-)
+
+    AI-Powered Road Damage Detection System
+    <br>
+    <span style="color:#637C91;">
+        Powered by YOLOv26s · Intelligent Road Inspection
+    </span>
+</div>
+""", unsafe_allow_html=True)
