@@ -2,7 +2,7 @@
 
 [![Streamlit](https://img.shields.io/badge/Streamlit-Live%20Demo-FF4B4B?logo=streamlit&logoColor=white)](https://real-time-road-damage-detection-with-yolo.streamlit.app/)
 [![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/Samira-Hassann/Real-Time-Road-Damage-Detection-with-YOLO)
-[![Kaggle](https://img.shields.io/badge/Kaggle-Notebook-20BEFF?logo=kaggle)](https://www.kaggle.com/code/samoura/road-damage-detection-1-2)
+[![Kaggle](https://img.shields.io/badge/Kaggle-Notebook-20BEFF?logo=kaggle)](https://www.kaggle.com/code/samoura/real-time-road-damage-detection-with-yolo)
 [![Google Drive](https://img.shields.io/badge/Google%20Drive-Model%20Weights-4285F4?logo=googledrive&logoColor=white)](https://drive.google.com/file/d/1qt7yJDpeqzeqKSrYaDl3XY-iKWP7U5bm/view?usp=sharing)
 
 An end-to-end **Road Damage Detection System** built using **Ultralytics YOLO** and deployed with **Streamlit**.
@@ -30,7 +30,7 @@ The workflow covers:
 |---|---|
 | 🌐 Live Demo | [Streamlit Application](https://real-time-road-damage-detection-with-yolo.streamlit.app/) |
 | 💻 Source Code | [GitHub Repository](https://github.com/Samira-Hassann/Real-Time-Road-Damage-Detection-with-YOLO) |
-| 📓 Notebook | [Kaggle Notebook](https://www.kaggle.com/code/samoura/road-damage-detection-1-2) |
+| 📓 Notebook | [Kaggle Notebook](https://www.kaggle.com/code/samoura/real-time-road-damage-detection-with-yolo) |
 | 📦 Trained Weights | [Download YOLOv26s — best.pt](https://drive.google.com/file/d/1qt7yJDpeqzeqKSrYaDl3XY-iKWP7U5bm/view?usp=sharing) |
 
 ---
